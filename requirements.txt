@@ -10,3 +10,4 @@ pyperclip
 pycaw
 comtypes
 streamlit
+rapidfuzz

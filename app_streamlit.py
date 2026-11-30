@@ -2,16 +2,15 @@ import streamlit as st
 
 from assistant import DesktopAssistant
 from utils.logger import logger
-
+from brain.age_profiles import get_age_profile
 
 # ======================================================
 # Page Config
 # ======================================================
-
 st.set_page_config(
-    page_title="Desktop AI Assistant",
+    page_title="EchoMind",
     page_icon="🤖",
-    layout="centered",
+    layout="wide",
 )
 
 
@@ -33,12 +32,21 @@ assistant = load_assistant()
 # ======================================================
 # Session State
 # ======================================================
+# st.session_state persists across every rerun of this script
+# for as long as the browser tab / Streamlit session stays open.
+# It only resets if the user closes the tab, restarts the
+# Streamlit server, or clicks "Clear Chat" below.
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
 if "confirm_power_action" not in st.session_state:
     st.session_state.confirm_power_action = False
+
+
+if "selected_age_group" not in st.session_state:
+    st.session_state.selected_age_group = "7-10"
+
 
 
 def add_message(role, text):
@@ -65,13 +73,55 @@ def run_command(text):
     add_message("assistant", answer)
 
 
+def run_voice_command():
+    """
+    Records audio, shows exactly what was heard as a user chat
+    message, then processes it and shows the assistant's reply.
+    """
+
+    text = assistant.stt.listen()
+
+    if not text:
+
+        return False
+
+    # Show the transcribed speech immediately, clearly labeled
+    # as heard speech rather than typed text.
+    add_message("user", f"🎤 {text}")
+
+    try:
+
+        answer = assistant.process_text(text)
+
+    except SystemExit:
+
+        answer = "Goodbye. (Assistant session ended — reload the page to start again.)"
+
+    add_message("assistant", answer)
+
+    return True
+
+
 # ======================================================
 # Sidebar — Quick Actions
 # ======================================================
 
 with st.sidebar:
 
-    st.header("⚙️ Quick Actions")
+    st.header("🌈 EchoMind Menu")
+    st.caption("Let's learn and explore together!")
+
+
+    st.header("👨‍👩‍👧 Guardian Settings")
+    st.caption("Parents can choose the age group here.")
+
+    st.selectbox(
+        "Select child's age group",
+        options=["3-6", "7-10", "11-14", "15-17"],
+        key="selected_age_group"
+    )
+    assistant.set_age_group(st.session_state.selected_age_group)
+    
 
     st.subheader("Info")
 
@@ -132,7 +182,8 @@ with st.sidebar:
     st.subheader("⚠️ Power Actions")
 
     st.session_state.confirm_power_action = st.checkbox(
-        "I understand these affect my real PC"
+        "I understand these affect my real PC",
+        value=st.session_state.confirm_power_action,
     )
 
     col7, col8, col9 = st.columns(3)
@@ -166,7 +217,46 @@ with st.sidebar:
 # Main Chat Area
 # ======================================================
 
-st.title("🤖 Desktop AI Assistant")
+st.title("🤖 EchoMind")
+st.caption("Your Friendly Learning & Desktop Buddy 🌈")
+
+
+st.markdown("""
+        ### 👋 Hey there, Explorer!
+
+        I'm EchoMind, your friendly AI buddy.
+
+        You can talk to me, ask questions, learn new things
+        and explore your computer with me! 🚀
+        """)
+
+
+st.subheader("🎯 What would you like to explore today?")
+
+current_profile = get_age_profile(
+    st.session_state.selected_age_group
+)
+
+st.info(
+    f"🌟 Your learning mode: {current_profile['name']}"
+)
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    if st.button("🔬 Science", use_container_width=True):
+        run_command("Teach me an interesting science fact")
+
+with col2:
+    if st.button("🌍 General Knowledge", use_container_width=True):
+        run_command("Tell me an interesting general knowledge fact")
+
+with col3:
+    if st.button("📚 Learn Something", use_container_width=True):
+        run_command("Teach me something new today")
+
+
+
 st.caption("Type a command, or use the microphone button below.")
 
 for message in st.session_state.messages:
@@ -181,24 +271,27 @@ for message in st.session_state.messages:
 
 col_mic, col_note = st.columns([1, 4])
 
+
 with col_mic:
 
-    listen_clicked = st.button("🎤 Speak (5s)")
+    listen_clicked = st.button(
+        "🎤 Talk to EchoMind",
+        use_container_width=True
+    )
 
 with col_note:
 
-    st.caption("Records from this machine's microphone for 5 seconds.")
+    st.caption("Press the button and tell EchoMind what you want to learn!")
+
 
 if listen_clicked:
 
     with st.spinner("Listening..."):
 
-        text, answer = assistant.listen_once()
+        heard_something = run_voice_command()
 
-    if text:
+    if heard_something:
 
-        add_message("user", text)
-        add_message("assistant", answer)
         st.rerun()
 
     else:

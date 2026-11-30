@@ -1,6 +1,7 @@
 from brain.command_router import CommandRouter
 from brain.intent_detector import IntentDetector
 from brain.conversation import Conversation
+from brain.age_profiles import get_age_profile
 
 from speech.speech_to_text import SpeechToText
 from speech.text_to_speech import TextToSpeech
@@ -25,6 +26,18 @@ class DesktopAssistant:
         self.router = CommandRouter(tts=self.tts)
 
         self.conversation = Conversation()
+        self.age_profile = get_age_profile("7-10")
+
+
+    def set_age_group(self, age_group):
+
+        profile = get_age_profile(age_group)
+
+        if profile:
+            self.age_profile = profile
+            logger.info(f"Age profile changed to {age_group}")
+
+        return self.age_profile
 
     # -------------------------------------------------
 
@@ -40,7 +53,10 @@ class DesktopAssistant:
 
         if result["intent"] == GENERAL_QUESTION:
 
-            answer = self.conversation.ask(result["entity"])
+            answer = self.conversation.ask(
+                result["entity"],
+                self.age_profile
+            )
 
             self.tts.speak(answer)
 
@@ -50,7 +66,15 @@ class DesktopAssistant:
         # Automation Commands
         # ------------------------
 
-        self.router.execute(result)
+        router_response = self.router.execute(result)
+
+        if router_response is not None:
+            if router_response is False:
+                return "This action is disabled. Please ask your parent or guardian."
+
+            return str(router_response)
+        
+        
 
         intent = result["intent"]
 
@@ -75,32 +99,19 @@ class DesktopAssistant:
         elif intent == "OPEN_FOLDER":
             return f"Opening {result['entity']}."
 
-        elif intent == "BATTERY_STATUS":
-            return self.router.system_controller.battery_status()
 
-        elif intent == "GET_TIME":
-            return self.router.system_controller.current_time()
+        elif intent in (
+            "BATTERY_STATUS",
+            "GET_TIME",
+            "GET_DATE",
+            "TAKE_SCREENSHOT"
+        ):
+            return "Command processed. Please check the assistant response."
 
-        elif intent == "GET_DATE":
-            return self.router.system_controller.current_date()
+        elif intent in ("LOCK_PC", "RESTART_PC", "SHUTDOWN_PC"):
+            return "This action is disabled. Please ask your parent or guardian."
 
-        elif intent == "TAKE_SCREENSHOT":
 
-            path = self.router.system_controller.take_screenshot()
-
-            if path:
-                return f"Screenshot saved at\n{path}"
-
-            return "Unable to capture screenshot."
-
-        elif intent == "LOCK_PC":
-            return "Locking your computer."
-
-        elif intent == "RESTART_PC":
-            return "Restarting your computer."
-
-        elif intent == "SHUTDOWN_PC":
-            return "Shutting down your computer."
 
         elif intent == "EXIT":
             return "Goodbye."

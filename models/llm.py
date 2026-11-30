@@ -1,14 +1,18 @@
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
 
-from utils.config import GEMINI_API_KEY, LLM_MODEL
+from utils.config import GROQ_API_KEY, GROQ_BASE_URL, LLM_MODEL
 from utils.logger import logger
 
-logger.info("Initializing Gemini model...")
+if not GROQ_API_KEY:
+    raise ValueError("GROQ_API_KEY is missing. Check your .env file.")
 
-llm = ChatGoogleGenerativeAI(
+logger.info("Initializing Groq model...")
+
+llm = ChatOpenAI(
     model=LLM_MODEL,
-    google_api_key=GEMINI_API_KEY,
+    api_key=GROQ_API_KEY,
+    base_url=GROQ_BASE_URL,
     temperature=0.4
 )
 
-logger.info("Gemini model initialized successfully.")
+logger.info("Groq model initialized successfully.")

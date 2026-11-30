@@ -56,11 +56,12 @@ class CommandRouter:
             success = self.app_controller.open_app(entity)
 
             if success:
-                self.tts.speak(f"Opening {entity}")
+                message = f"Opening {entity}."
             else:
-                self.tts.speak("Sorry, I couldn't open that application.")
+                message = "Sorry, I couldn't open that application."
 
-            return
+            self.tts.speak(message)
+            return message
 
         # ----------------------------
         # CLOSE APPLICATION
@@ -71,41 +72,47 @@ class CommandRouter:
             success = self.app_controller.close_app(entity)
 
             if success:
-                self.tts.speak(f"Closing {entity}")
+                message = f"Closing {entity}."
             else:
-                self.tts.speak("Unable to close the application.")
+                message = "Unable to close the application."
 
-            return
+            self.tts.speak(message)
+            return message
+
 
         # ----------------------------
         # OPEN WEBSITE
         # ----------------------------
+
 
         elif intent == OPEN_WEBSITE:
 
             success = self.browser_controller.open_website(entity)
 
             if success:
-                self.tts.speak(f"Opening {entity}")
+                message = f"Opening {entity}."
             else:
-                self.tts.speak("Sorry, I couldn't open that website.")
+                message = "Sorry, I couldn't open that website."
 
-            return
+            self.tts.speak(message)
+            return message
 
         # ----------------------------
         # GOOGLE SEARCH
-        # ----------------------------
+        # ---------------------------
 
         elif intent == SEARCH_GOOGLE:
 
             success = self.browser_controller.google_search(entity)
 
             if success:
-                self.tts.speak(f"Searching Google for {entity}")
+                message = f"Searching Google for {entity}."
             else:
-                self.tts.speak("Unable to search Google.")
+                message = "Unable to search Google."
 
-            return
+            self.tts.speak(message)
+            return message
+
 
         # ----------------------------
         # OPEN FOLDER
@@ -116,11 +123,12 @@ class CommandRouter:
             success = self.file_controller.open_known_folder(entity)
 
             if success:
-                self.tts.speak(f"Opening {entity}")
+                message = f"Opening {entity}."
             else:
-                self.tts.speak("Unable to open the folder.")
+                message = "Unable to open the folder."
 
-            return
+            self.tts.speak(message)
+            return message
 
         # ----------------------------
         # CREATE FOLDER
@@ -131,11 +139,12 @@ class CommandRouter:
             success = self.file_controller.create_folder(entity)
 
             if success:
-                self.tts.speak("Folder created successfully.")
+                message = "Folder created successfully."
             else:
-                self.tts.speak("Unable to create the folder.")
+                message = "Unable to create the folder."
 
-            return
+            self.tts.speak(message)
+            return message
 
         # ----------------------------
         # CREATE FILE
@@ -146,47 +155,38 @@ class CommandRouter:
             success = self.file_controller.create_file(entity)
 
             if success:
-                self.tts.speak("File created successfully.")
+                message = "File created successfully."
             else:
-                self.tts.speak("Unable to create the file.")
+                message = "Unable to create the file."
 
-            return
+            self.tts.speak(message)
+            return message
 
-        # ----------------------------
-        # SHUTDOWN PC
-        # ----------------------------
+
+
+
 
         elif intent == SHUTDOWN_PC:
 
-            self.tts.speak("Shutting down your computer.")
-
-            self.system_controller.shutdown_pc()
-
-            return
-
-        # ----------------------------
-        # RESTART PC
-        # ----------------------------
+            self.tts.speak(
+                "This action is disabled. Please ask your parent or guardian."
+            )
+            return "This action is disabled. Please ask your parent or guardian."
 
         elif intent == RESTART_PC:
 
-            self.tts.speak("Restarting your computer.")
-
-            self.system_controller.restart_pc()
-
-            return
-
-        # ----------------------------
-        # LOCK PC
-        # ----------------------------
+            self.tts.speak(
+                "This action is disabled. Please ask your parent or guardian.")
+            return "This action is disabled. Please ask your parent or guardian."
 
         elif intent == LOCK_PC:
 
-            self.tts.speak("Locking your computer.")
+            self.tts.speak(
+                "This action is disabled. Please ask your parent or guardian."
+            )
+            return "This action is disabled. Please ask your parent or guardian."
 
-            self.system_controller.lock_pc()
 
-            return
 
         # ----------------------------
         # TAKE SCREENSHOT
@@ -197,30 +197,29 @@ class CommandRouter:
             path = self.system_controller.take_screenshot()
 
             if path:
-
-                print(f"\nSaved at : {path}")
-
-                self.tts.speak("Screenshot captured successfully.")
-
+                message = f"Screenshot captured successfully. Saved at: {path}"
             else:
+                message = "Unable to capture screenshot."
 
-                self.tts.speak("Unable to capture screenshot.")
+            self.tts.speak(
+                "Screenshot captured successfully."
+                if path else message
+            )
 
-            return
+            return message
 
         # ----------------------------
         # BATTERY STATUS
         # ----------------------------
 
         elif intent == BATTERY_STATUS:
-
             message = self.system_controller.battery_status()
 
             print(f"\nAssistant : {message}")
-
             self.tts.speak(message)
 
-            return
+            return message
+
 
         # ----------------------------
         # CURRENT TIME
@@ -231,10 +230,9 @@ class CommandRouter:
             message = self.system_controller.current_time()
 
             print(f"\nAssistant : {message}")
-
             self.tts.speak(message)
 
-            return
+            return message
 
         # ----------------------------
         # CURRENT DATE
@@ -245,10 +243,9 @@ class CommandRouter:
             message = self.system_controller.current_date()
 
             print(f"\nAssistant : {message}")
-
             self.tts.speak(message)
 
-            return
+            return message
 
         # ----------------------------
         # EXIT
@@ -272,4 +269,4 @@ class CommandRouter:
 
             self.tts.speak(answer)
 
-            return
+            return answer

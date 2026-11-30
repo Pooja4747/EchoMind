@@ -2,6 +2,8 @@ import re
 
 from brain.command_parser import CommandParser
 from utils.helpers import normalize_text
+from utils.fuzzy_match import fuzzy_correct_words
+from brain.speech_understanding import SpeechUnderstanding
 
 from utils.constants import (
     OPEN_APP,
@@ -28,6 +30,7 @@ class IntentDetector:
     def __init__(self):
 
         self.command_parser = CommandParser()
+        self.speech_understanding = SpeechUnderstanding()
 
         self.open_words = [
             "open",
@@ -76,13 +79,61 @@ class IntentDetector:
             "videos",
         }
 
-    def detect(self, text):
+        # Extra single keywords checked elsewhere in detect()
+        self.action_keywords = {
+            "folder",
+            "file",
+            "screenshot",
+            "screen",
+            "shot",
+            "capture",
+            "battery",
+            "time",
+            "what",
+            "current",
+            "date",
+            "today",
+            "shutdown",
+            "restart",
+            "lock",
+            "exit",
+            "quit",
+            "search",
+            "find",
+        }
 
+        # Full vocabulary used for fuzzy-correcting mispronounced
+        # or misheard words before any keyword matching happens.
+        self.vocabulary = (
+            set(self.open_words)
+            | set(self.close_words)
+            | self.website_names
+            | self.folder_names
+            | self.action_keywords
+            | self.command_parser.vocabulary
+        )
+        
+        
+        
+        
+        
+        
+
+    def detect(self, text):
         original_text = text
 
-        text = normalize_text(text)
+        speech_result = self.speech_understanding.understand_speech(
+            text,
+            self.vocabulary
+        )
 
-        words = text.split()
+        normalized = speech_result["normalized_text"]
+
+        corrected_text = speech_result["corrected_text"]
+
+        words = corrected_text.split()
+
+
 
         # -------------------------
         # CLOSE APP
@@ -91,9 +142,10 @@ class IntentDetector:
         for word in self.close_words:
 
             if word in words:
-
-                app = self.command_parser.parse(original_text)
-
+                app = self.command_parser.parse(
+                    corrected_text,
+                    apply_fuzzy=False
+                )
                 if app:
 
                     return {
@@ -109,8 +161,10 @@ class IntentDetector:
 
             if word in words:
 
-                app = self.command_parser.parse(original_text)
-
+                app = self.command_parser.parse(
+                    corrected_text,
+                    apply_fuzzy=False
+                )                
                 if app:
 
                     return {
@@ -149,9 +203,9 @@ class IntentDetector:
         # -------------------------
 
         if (
-            text.startswith("search ")
-            or text.startswith("google ")
-            or text.startswith("find ")
+            corrected_text.startswith("search ")
+            or corrected_text.startswith("google ")
+            or corrected_text.startswith("find ")
         ):
 
             query = re.sub(
@@ -229,7 +283,7 @@ class IntentDetector:
                 "intent": BATTERY_STATUS,
                 "entity": None
             }
-        
+
         # -------------------------
         # TIME
         # -------------------------

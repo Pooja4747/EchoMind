@@ -71,6 +71,44 @@ class SpeechToText:
 
         return text
 
+
+
+    def transcribe_audio_with_details(self, filename):
+        """
+        Transcribe speech and return recognition details.
+        """
+
+        logger.info("Transcribing audio with recognition details...")
+
+        segments, info = self.model.transcribe(
+            filename,
+            beam_size=5,
+            vad_filter=True
+        )
+
+        text_parts = []
+        segment_details = []
+
+        for segment in segments:
+            text_parts.append(segment.text.strip())
+
+            segment_details.append({
+                "avg_logprob": segment.avg_logprob,
+                "no_speech_prob": segment.no_speech_prob
+            })
+
+        text = " ".join(text_parts).strip()
+
+        return {
+            "text": text,
+            "language": info.language,
+            "segments": segment_details
+        }
+
+
+
+    
+
     def listen(self, duration=5):
         """
         Records audio and immediately converts it to text.
@@ -79,3 +117,13 @@ class SpeechToText:
         audio_file = self.record_audio(duration=duration)
 
         return self.transcribe_audio(audio_file)
+    
+
+    def listen_with_details(self, duration=5):
+        """
+        Records audio and returns transcription details.
+        """
+
+        audio_file = self.record_audio(duration=duration)
+
+        return self.transcribe_audio_with_details(audio_file)

@@ -21,51 +21,21 @@ class SystemController:
 
     # --------------------------------------------------
 
+
     def shutdown_pc(self):
+        logger.warning("Shutdown blocked: Guardian approval is not available.")
+        return False
 
-        try:
-
-            subprocess.Popen("shutdown /s /t 1")
-
-            return True
-
-        except Exception as e:
-
-            logger.error(e)
-
-            return False
-
-    # --------------------------------------------------
 
     def restart_pc(self):
+        logger.warning("Restart blocked: Guardian approval is not available.")
+        return False
 
-        try:
-
-            subprocess.Popen("shutdown /r /t 1")
-
-            return True
-
-        except Exception as e:
-
-            logger.error(e)
-
-            return False
-
-    # --------------------------------------------------
 
     def lock_pc(self):
+        logger.warning("Lock blocked: Guardian approval is not available.")
+        return False
 
-        try:
-
-            subprocess.Popen("rundll32.exe user32.dll,LockWorkStation")
-
-            return True
-
-        except Exception as e:
-
-            logger.error(e)
-
-            return False
 
     # --------------------------------------------------
 
