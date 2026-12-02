@@ -1,58 +1,45 @@
+
 import re
 
 from automation.app_registry import APPS
+from automation.app_discovery import AppDiscovery
 from utils.helpers import BASE_FILLER_WORDS
 from utils.fuzzy_match import fuzzy_correct_words
 
 
 class CommandParser:
     """
-    Converts natural language into application names.
+    Converts natural language into application names,
+    including dynamically discovered Windows applications.
     """
 
     def __init__(self):
 
-        self.extra_aliases = {
+        self.app_discovery = AppDiscovery()
 
+        self.extra_aliases = {
             "draw": "paint",
             "drawing": "paint",
             "painting": "paint",
-
             "write": "notepad",
             "notes": "notepad",
-
             "math": "calculator",
             "maths": "calculator",
             "calculate": "calculator",
-
             "terminal": "command prompt",
             "cmd": "command prompt",
-
             "explorer": "explorer",
             "files": "explorer",
-
             "powershell": "powershell",
             "power shell": "powershell",
+            "chrome": "google chrome",
         }
 
         self.ignore_words = BASE_FILLER_WORDS | {
-            "to",
-            "for",
-            "open",
-            "launch",
-            "start",
-            "run",
-            "use",
-            "show",
-            "opening",
-            "app",
-            "application",
+            "to", "for", "open", "launch", "start", "run",
+            "use", "show", "opening", "app", "application"
         }
 
-        # Vocabulary of individual words used for fuzzy correction.
-        # Built from every app name, every alias, and every extra
-        # alias, split into single words (so multi-word phrases
-        # like "command prompt" still get corrected word-by-word).
         self.vocabulary = self._build_vocabulary()
 
     def _build_vocabulary(self):
@@ -61,65 +48,45 @@ class CommandParser:
 
         for app, details in APPS.items():
 
-            for word in app.split():
-                vocab.add(word)
+            vocab.update(app.split())
 
             for alias in details["aliases"]:
-
-                for word in alias.split():
-                    vocab.add(word)
+                vocab.update(alias.split())
 
         for alias, app in self.extra_aliases.items():
+            vocab.update(alias.split())
+            vocab.update(app.split())
 
-            for word in alias.split():
-                vocab.add(word)
-
-            for word in app.split():
-                vocab.add(word)
+        # Add dynamically discovered application names
+        for app_name in self.app_discovery.app_paths:
+            vocab.update(app_name.split())
 
         return vocab
 
-    def clean_text(self, text: str) -> str:
-        """
-        Removes punctuation and unnecessary words.
-        """
+    def clean_text(self, text):
 
         text = text.lower()
-
         text = re.sub(r"[^\w\s]", "", text)
 
-        words = []
-
-        for word in text.split():
-
-            if word not in self.ignore_words:
-                words.append(word)
+        words = [
+            word for word in text.split()
+            if word not in self.ignore_words
+        ]
 
         return " ".join(words)
 
-
-
-
     def parse(self, text: str, apply_fuzzy=True):
-        """
-        Returns the canonical application name.
-        Exact matching is always attempted first.
-        Fuzzy matching is optional.
-        """
 
         cleaned = self.clean_text(text)
 
-        # Attempt 1: Exact matching
         matched = self._match_in_text(cleaned)
 
         if matched:
             return matched
 
-        # Skip fuzzy correction if text is already corrected
         if not apply_fuzzy:
             return None
 
-        # Attempt 2: Fuzzy matching
         words = cleaned.split()
 
         corrected_words = fuzzy_correct_words(
@@ -132,24 +99,38 @@ class CommandParser:
 
         return self._match_in_text(corrected_text)
 
-
-
-
     def _match_in_text(self, text):
 
+        # Existing registered applications
         for app, details in APPS.items():
 
-            if app in text:
+            if re.search(r"\b" + re.escape(app) + r"\b", text):
                 return app
 
             for alias in details["aliases"]:
 
-                if alias in text:
+                if re.search(r"\b" + re.escape(alias) + r"\b", text):
                     return app
 
+        # Existing extra aliases
         for alias, app in self.extra_aliases.items():
 
-            if alias in text:
+            if re.search(r"\b" + re.escape(alias) + r"\b", text):
                 return app
+
+        # Dynamically discovered applications
+        discovered_names = sorted(
+            self.app_discovery.app_paths.keys(),
+            key=len,
+            reverse=True
+        )
+
+        for app_name in discovered_names:
+
+            if re.search(
+                r"\b" + re.escape(app_name) + r"\b",
+                text
+            ):
+                return app_name
 
         return None

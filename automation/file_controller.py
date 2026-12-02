@@ -45,35 +45,43 @@ class FileController:
 
     # ------------------------------------------------
 
+
     def create_folder(self, folder_name):
 
         try:
 
             folder_name = folder_name.strip()
 
+            if not folder_name:
+                return None
+
             if os.path.isabs(folder_name):
-
                 folder_path = folder_name
-
             else:
-
-                # Default to creating inside Desktop instead of
-                # wherever the script happens to be running from.
                 folder_path = os.path.join(
-                    self.common_folders["desktop"], folder_name
+                    self.common_folders["desktop"],
+                    folder_name
                 )
 
             os.makedirs(folder_path, exist_ok=True)
 
-            logger.info(f"Folder created: {folder_path}")
+            if os.path.isdir(folder_path):
 
-            return True
+                folder_path = os.path.abspath(folder_path)
+
+                logger.info(f"Folder created: {folder_path}")
+
+                return folder_path
+
+            return None
 
         except Exception as e:
 
-            logger.error(e)
+            logger.error(f"Folder creation failed: {e}")
 
-            return False
+            return None
+
+
 
     # ------------------------------------------------
 
@@ -105,12 +113,14 @@ class FileController:
 
     # ------------------------------------------------
 
+
+
+
     def create_file(self, file_name):
 
         try:
 
             words = file_name.split()
-
             extension = ""
 
             if words:
@@ -118,36 +128,41 @@ class FileController:
                 first = words[0].lower()
 
                 if first in self.extensions:
-
                     extension = self.extensions[first]
-
                     words = words[1:]
 
             file_name = " ".join(words).strip()
 
             if not file_name:
-
                 file_name = "new_file"
 
             if extension and not file_name.endswith(extension):
-
                 file_name += extension
 
-            folder = os.path.dirname(file_name)
+            if os.path.isabs(file_name):
+                file_path = file_name
+            else:
+                file_path = os.path.join(
+                    self.common_folders["desktop"],
+                    file_name
+                )
+
+            folder = os.path.dirname(file_path)
 
             if folder:
-
                 os.makedirs(folder, exist_ok=True)
 
-            with open(file_name, "a", encoding="utf-8"):
+            with open(file_path, "a", encoding="utf-8"):
                 pass
 
-            logger.info(f"Created file: {file_name}")
+            file_path = os.path.abspath(file_path)
 
-            return True
+            logger.info(f"Created file: {file_path}")
+
+            return file_path
 
         except Exception as e:
 
-            logger.error(e)
+            logger.error(f"File creation failed: {e}")
 
-            return False
+            return None

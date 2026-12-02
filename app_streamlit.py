@@ -55,51 +55,60 @@ def add_message(role, text):
 
 
 def run_command(text):
-    """
-    Sends text to the assistant and safely handles the EXIT intent,
-    which raises SystemExit inside CommandRouter.
-    """
 
     add_message("user", text)
 
     try:
-
         answer = assistant.process_text(text)
 
     except SystemExit:
-
         answer = "Goodbye. (Assistant session ended — reload the page to start again.)"
 
     add_message("assistant", answer)
 
+    # Show popup for successful file/folder creation
+    if "created successfully" in answer.lower():
+
+        st.toast("✅ " + answer.split("\n")[0], icon="📁")
+
+        if "Location:" in answer:
+
+            path = answer.split("Location:", 1)[1].strip().strip("`")
+
+            st.session_state.created_path = path
+
+
 
 def run_voice_command():
-    """
-    Records audio, shows exactly what was heard as a user chat
-    message, then processes it and shows the assistant's reply.
-    """
 
     text = assistant.stt.listen()
 
     if not text:
-
         return False
 
-    # Show the transcribed speech immediately, clearly labeled
-    # as heard speech rather than typed text.
     add_message("user", f"🎤 {text}")
 
     try:
-
         answer = assistant.process_text(text)
 
     except SystemExit:
-
         answer = "Goodbye. (Assistant session ended — reload the page to start again.)"
 
     add_message("assistant", answer)
 
+    if "created successfully" in answer.lower():
+
+        st.toast("✅ " + answer.split("\n")[0], icon="📁")
+
+        if "Location:" in answer:
+
+            path = answer.split("Location:", 1)[1].strip().strip("`")
+
+            st.session_state.created_path = path
+
     return True
+
+
 
 
 # ======================================================
@@ -263,6 +272,23 @@ for message in st.session_state.messages:
 
     with st.chat_message(message["role"]):
         st.write(message["content"])
+
+
+
+# ------------------------------------------------------
+# Created File / Folder Location
+# ------------------------------------------------------
+
+created_path = st.session_state.get("created_path")
+
+if created_path:
+
+    st.success("✅ File / Folder created successfully!")
+
+    st.write("📍 **Saved Location:**")
+
+    st.code(created_path, language=None)
+
 
 
 # ------------------------------------------------------

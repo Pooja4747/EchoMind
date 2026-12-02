@@ -136,15 +136,17 @@ class CommandRouter:
 
         elif intent == CREATE_FOLDER:
 
-            success = self.file_controller.create_folder(entity)
+            path = self.file_controller.create_folder(entity)
 
-            if success:
-                message = "Folder created successfully."
+            if path:
+                message = f"📁 Folder created successfully!\n\nLocation: `{path}`"
+                self.tts.speak("Folder created successfully.")
             else:
                 message = "Unable to create the folder."
+                self.tts.speak(message)
 
-            self.tts.speak(message)
             return message
+        
 
         # ----------------------------
         # CREATE FILE
@@ -152,14 +154,15 @@ class CommandRouter:
 
         elif intent == CREATE_FILE:
 
-            success = self.file_controller.create_file(entity)
+            path = self.file_controller.create_file(entity)
 
-            if success:
-                message = "File created successfully."
+            if path:
+                message = f"📄 File created successfully!\n\nLocation: `{path}`"
+                self.tts.speak("File created successfully.")
             else:
                 message = "Unable to create the file."
+                self.tts.speak(message)
 
-            self.tts.speak(message)
             return message
 
 
